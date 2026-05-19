@@ -1,0 +1,32 @@
+# requirements.txt
+# Stop Sign Behaviour Analysis
+# ─────────────────────────────────────────────────────────────────────────────
+# Install via:
+#   pip install -r requirements.txt
+#
+# Or use the conda environment (recommended):
+#   conda env create -f environment.yml
+#   conda activate stop-sign-env
+
+# Core data
+numpy>=1.24
+pandas>=2.0
+pyarrow>=12.0          # parquet read/write (pipeline stage)
+
+# Numerics / signal processing
+scipy>=1.10
+
+# Plotting
+matplotlib>=3.7
+
+# Progress bars (optional but useful for batch pipeline steps)
+tqdm>=4.65
+
+# Map matching (step 05 only)
+leuvenmapmatching>=1.1.0
+rtree>=1.0            # spatial indexing for map matching
+
+# Dashboard (optional)
+flask>=2.3
+psutil>=5.9
+pynvml>=11.0          # optional — GPU monitoring in dashboard

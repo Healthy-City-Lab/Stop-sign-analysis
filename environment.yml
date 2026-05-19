@@ -1,0 +1,48 @@
+name: stop-sign-env
+# ─────────────────────────────────────────────────────────────────────────────
+# Conda environment for Stop Sign Behaviour Analysis
+#
+# Create:   conda env create -f environment.yml
+# Activate: conda activate stop-sign-env
+# Update:   conda env update -f environment.yml --prune
+# Remove:   conda env remove -n stop-sign-env
+# ─────────────────────────────────────────────────────────────────────────────
+
+channels:
+  - conda-forge
+  - defaults
+
+dependencies:
+  - python=3.10
+
+  # Core data
+  - numpy>=1.24
+  - pandas>=2.0
+  - pyarrow>=12.0
+
+  # Numerics
+  - scipy>=1.10
+
+  # Plotting
+  - matplotlib>=3.7
+
+  # Utilities
+  - tqdm>=4.65
+
+  # Jupyter (optional — for notebook exploration)
+  - jupyter
+  - ipykernel
+  - ipywidgets
+
+  # Dev tools (optional)
+  - pytest
+  - black
+  - flake8
+
+  # pip-only packages
+  - pip
+  - pip:
+    - leuvenmapmatching>=1.1.0  # map matching (step 05), not on conda-forge
+    - flask>=2.3                # dashboard
+    - psutil>=5.9               # dashboard system metrics
+    - pynvml>=11.0              # dashboard GPU monitoring (optional)

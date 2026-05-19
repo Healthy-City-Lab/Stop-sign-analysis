@@ -1,0 +1,95 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# .gitignore — Stop Sign Behaviour Analysis
+# ─────────────────────────────────────────────────────────────────────────────
+
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+*.egg
+dist/
+build/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ── Virtual environments ──────────────────────────────────────────────────────
+.venv/
+venv/
+env/
+ENV/
+.conda/
+
+# ── Jupyter ───────────────────────────────────────────────────────────────────
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/
+
+# ── Windows artefacts ─────────────────────────────────────────────────────────
+*Zone.Identifier*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# ── macOS ─────────────────────────────────────────────────────────────────────
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# ── Environment / secrets ─────────────────────────────────────────────────────
+.env
+.env.*
+*.env
+
+# ─────────────────────────────────────────────────────────────────────────────
+# DATA — never commit participant data
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Raw telemetry inputs
+*.parquet
+*.bson
+*.feather
+
+# GPS / IMU pipeline directories
+pipeline_inputs/
+pipeline_imu_rotated/
+pipeline_map_matched/
+merged_csv_downsampled*/
+with_kf_speed/
+
+# Stop sign encounter outputs
+stop_windows*/
+stop_classification*/
+Data_approach_windows*/
+Data_with_stop*/
+
+# Baseline and summary files
+stop_baselines*/
+combined_summaries*/
+healthy_only_summary*/
+
+# Final outputs and plots
+outputs/
+Outputs/
+figures/
+
+# OSM assets (large, non-participant, but downloaded separately)
+osm/
+OSM_stop_signs/
+
+# Metadata / labels (may contain participant info)
+labels_with_assessment_dates.csv
+Moca.csv
+*.pkl
+
+# ─────────────────────────────────────────────────────────────────────────────
+# IDE / editor
+# ─────────────────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
