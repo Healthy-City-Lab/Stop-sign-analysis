@@ -22,7 +22,7 @@ def _parse_pid_arg():
     p = _ap.ArgumentParser(add_help=False)
     p.add_argument("--pid", "--pids", nargs="*", dest="pids", default=None,
                    metavar="PID",
-                   help="Process only these participant IDs (e.g. --pid C101). "
+                   help="Process only these participant IDs (e.g. --pid C001). "
                         "Default: all participants found on disk.")
     args, _ = p.parse_known_args()
     return set(args.pids) if args.pids else None
@@ -45,7 +45,7 @@ Output: stop_classification_v5c_final5/summaries/ALL_stop_encounter_classificati
 
 import json
 import re
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, asdict, fields
 from pathlib import Path
 from typing import Optional
 
@@ -359,7 +359,8 @@ def classify_one_file(fp: Path, exact: dict, by_pid: dict, global_means: dict):
             tmp[k] = v
         labeled_parts.append(tmp)
 
-    enc_df     = pd.DataFrame(enc_rows)
+    # explicit columns so a participant with zero encounters doesn't crash
+    enc_df     = pd.DataFrame(enc_rows, columns=[f.name for f in fields(EncounterClassification)])
     labeled_df = pd.concat(labeled_parts, ignore_index=True) if labeled_parts else pd.DataFrame()
 
     stats = {

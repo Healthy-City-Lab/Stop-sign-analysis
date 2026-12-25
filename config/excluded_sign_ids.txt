@@ -1,0 +1,9 @@
+# OSM stop-sign node IDs to exclude from the analysis (read by config/settings.py).
+#
+# Use this for map errors you have checked yourself, for example a node tagged
+# highway=stop in OpenStreetMap where the sign on the ground is a yield sign.
+# Encounters at these nodes are flagged exclude_yield_sign=True in step 17r
+# (the flag is carried into the final classes of step 19).
+#
+# One integer node ID per line; text after '#' is ignored. Example:
+# 1234567890   # checked on street-level imagery: yield sign, not stop

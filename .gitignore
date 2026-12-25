@@ -93,3 +93,45 @@ Moca.csv
 *.swp
 *.swo
 *~
+
+# ─────────────────────────────────────────────────────────────────────────────
+# v2 additions — data must never be committed
+# ─────────────────────────────────────────────────────────────────────────────
+# Any tabular / binary data file (the repository ships code only)
+*.csv
+*.tsv
+*.xlsx
+*.xls
+*.json
+*.geojson
+*.gpkg
+*.shp
+*.npz
+*.npy
+*.h5
+*.hdf5
+*.mkv
+*.mp4
+*.avi
+*.mov
+*.jpg
+*.jpeg
+*.png
+*.docx
+*.pdf
+*.partial
+
+# Pipeline output folders (v2)
+with_rebuilt_speed/
+stop_windows_v5c*/
+freeflow_50m_windows/
+stop_classification_*/
+validation/
+logs/
+mapmatching_*/
+merged_12p5hz_with_mapmatch*/
+participant_data*/
+pipeline_inputs*/
+
+# Synthetic demo output (regenerate with tools/synthetic.py)
+demo_data/

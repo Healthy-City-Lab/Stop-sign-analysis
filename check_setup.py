@@ -152,7 +152,7 @@ def check():
     print("       python app.py")
     print()
     print("  3. Or specify a participant subset:")
-    print("       python app.py --pids C101 C108 T103")
+    print("       python app.py --pids C001 C002 T003")
     print()
     print("  4. See all options:")
     print("       python app.py --help")

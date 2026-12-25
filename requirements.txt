@@ -22,6 +22,9 @@ matplotlib>=3.7
 # Progress bars (optional but useful for batch pipeline steps)
 tqdm>=4.65
 
+# Tests (optional)
+pytest>=7.0
+
 # Map matching (step 05 only)
 leuvenmapmatching>=1.1.0
 rtree>=1.0            # spatial indexing for map matching

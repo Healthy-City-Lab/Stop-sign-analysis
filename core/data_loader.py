@@ -20,7 +20,7 @@ Loads encounter-level stop sign classification data from two cohort formats:
 Both formats are normalised to a common encounter-level schema before plotting.
 
 Output schema (one row per encounter):
-    pid                  str     participant ID (e.g. C101, T104)
+    pid                  str     participant ID (e.g. C001, T004)
     site                 str     site identifier (e.g. "cohort_a" or "cohort_b")
     ss_encounter_id      str/int encounter identifier
     enc_class            str     classification label (see CLASS_ORDER in settings)

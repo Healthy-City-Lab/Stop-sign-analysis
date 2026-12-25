@@ -43,7 +43,8 @@ except Exception:
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:
     from config.settings import (
-        GPS_DIR, IMU_ROT_DIR, MERGED_DIR, KF_SPEED_DIR,
+        GPS_DIR, IMU_ROT_DIR, MERGED_DIR, SPEED_DIR,
+        WINDOWS_FINAL4_KF_DIR, REVISED_CLASS_DIR, FINAL_CLASS_DIR,
         MAPMATCH_DIR, STOPS_DIR,
         WINDOWS_RAW_DIR, WINDOWS_FILT_DIR, WINDOWS_BEAR_DIR,
         WINDOWS_SIG_DIR, WINDOWS_QUAL_DIR,
@@ -82,7 +83,7 @@ def _baseline_done(pid):
 STEPS = [
     ("02", "IMU Rotation",     lambda p: IMU_ROT_DIR / f"{p}_imu_pipeline.parquet"),
     ("03", "Merge+DS",         lambda p: MERGED_DIR / f"{p}_merged_12p5hz.csv"),
-    ("04", "KF Speed",         lambda p: KF_SPEED_DIR / f"{p}_merged_12p5hz_with_kf_speed.csv"),
+    ("04r", "Speed",           lambda p: SPEED_DIR / f"{p}_merged_12p5hz_with_kf_speed.csv"),
     ("05", "Map Match",        lambda p: MAPMATCH_DIR / f"{p}_merged_12p5hz_with_mapmatch.csv"),
     ("06", "Stop Signs",       lambda p: STOPS_DIR / f"{p}_merged_12p5hz_with_mapmatch_stops_v5.csv"),
     ("07", "Ext Windows",      lambda p: WINDOWS_RAW_DIR / f"{p}_stop_windows_v5c.csv"),
@@ -93,9 +94,12 @@ STEPS = [
     ("12", "Spd Limit",        lambda p: _glob_first(WINDOWS_FINAL2_DIR, f"{p}_*.csv")),
     ("13", "Minor Stop",       lambda p: _glob_first(WINDOWS_FINAL3_DIR, f"{p}_*.csv")),
     ("14", "Road Bleed",       lambda p: _glob_first(WINDOWS_FINAL4_DIR, f"{p}_*.csv")),
-    ("15", "KF Merge",         lambda p: _glob_first(WINDOWS_FINAL5_DIR, f"{p}_final4_kf_keep.csv")),
+    ("15", "Speed Merge",      lambda p: _glob_first(WINDOWS_FINAL4_KF_DIR, f"{p}_final4_kf_keep.csv")),
+    ("15b", "Sign Road",       lambda p: _glob_first(WINDOWS_FINAL5_DIR, f"{p}_final5_keep.csv")),
     ("16", "Baseline",         lambda p: _baseline_done(p)),
-    ("17", "Classify",         lambda p: _glob_first(CALGARY_ENC_DIR,    f"{p}_encounter_classification_*.csv")),
+    ("17a", "Stop Time",       lambda p: _glob_first(CALGARY_ENC_DIR,    f"{p}_encounter_classification_*.csv")),
+    ("17r", "Free-flow",       lambda p: REVISED_CLASS_DIR / f"{p}_encounter_classification_revised_median.csv"),
+    ("19", "Final Classes",    lambda p: FINAL_CLASS_DIR / f"{p}_final_classes.csv"),
 ]
 
 RUNNING_THRESHOLD_S = 120   # file modified in last 2 min → treat as running

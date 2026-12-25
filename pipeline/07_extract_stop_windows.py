@@ -21,7 +21,7 @@ def _parse_pid_arg():
     p = _ap.ArgumentParser(add_help=False)
     p.add_argument("--pid", "--pids", nargs="*", dest="pids", default=None,
                    metavar="PID",
-                   help="Process only these participant IDs (e.g. --pid C101 C108). "
+                   help="Process only these participant IDs (e.g. --pid C001 C002). "
                         "Default: all participants found on disk.")
     args, _ = p.parse_known_args()
     return set(args.pids) if args.pids else None
@@ -117,7 +117,7 @@ SLIM_COLS = [
     "match_dist_m", "mm_valid", "road_name", "maxspeed_kmh",
 ]
 
-# Test one participant first if needed, e.g. {"C101"}
+# Test one participant first if needed, e.g. {"C001"}
 PARTICIPANT_WHITELIST = None
 
 

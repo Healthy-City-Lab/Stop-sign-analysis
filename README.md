@@ -1,71 +1,68 @@
 # Stop Sign Behaviour Analysis
 
-A pipeline for classifying stop sign compliance behaviour from naturalistic
-driving data, with automated figure generation.
+A pipeline that classifies stop-sign behaviour from naturalistic driving data
+(GPS + IMU recorded in the vehicle). Every stop-sign encounter is labelled
+**full stop, brief stop, rolling stop, moderate deceleration or no stop**.
 
 Built for a multi-site naturalistic driving study with two cohorts
-(C* and T* participant prefixes).
+(`C*` and `T*` participant-code prefixes). **No data are included.**
 
 ---
 
-## What this repository does
+## What is new in version 2
 
-Raw GPS/IMU dashcam data → classified stop sign encounters → three figures:
-
-| Figure | Description |
-|--------|-------------|
-| Classification distribution | 100% stacked bar per participant + summary by site |
-| Minimum approach speed | Violin plot of approach speed by classification class |
-| Stop duration | Violin plot of zero-speed duration for stopping encounters |
+| Change | Why |
+| --- | --- |
+| **Step 04r — rebuilt speed** replaces the legacy Kalman speed (step 04) | The legacy speed restarted every ~10-s recording segment and reused each 1 Hz GPS fix ~12 times, which created speed jumps. The rebuilt speed removes segment overlaps, uses each GPS fix once, fits the accelerometer to GPS per trip, and smooths with a Kalman filter + RTS smoother. |
+| **Step 19 — final classes** | Higher-speed approaches are split into *moderate deceleration* vs *no stop* by comparing the ordered speed drop before the sign with the driver's own free-flow driving (matched sample count, split point and duration). A GPS-reference version is provided as a sensitivity check. |
+| Steps 01, 15b, 17r added | input preparation; sign-road / direction filter; 50-m free-flow windows and excluded-sign flag |
+| `tools/validate_speed_vs_can.py` | compares the rebuilt speed with CAN speed where the vehicle reports it |
+| `tools/synthetic.py`, `tests/` | synthetic data and tests, so the code can be checked without any real data |
+| `docs/METHODS.md`, `docs/LIMITATIONS.md` | rules, thresholds and their basis; limitations |
 
 ---
 
-## Choose your path
+## Pipeline overview
 
-### Path A — I have pre-classified encounter CSVs
-
-If you already have encounter-level CSVs with `enc_class`,
-`min_combined_speed_kmh`, and `zero_run_s` columns, skip the pipeline
-entirely.
-
-```bash
-git clone https://github.com/your-org/stop-sign-behaviour.git
-cd stop-sign-behaviour
-pip install -r requirements.txt
-
-export STOP_SIGN_COHORT_A_DIR=/path/to/your/cohort_a_encounter_csvs
-export STOP_SIGN_COHORT_B_DIR=/path/to/your/cohort_b_window_csvs
-
-python check_setup.py   # verify everything is found
-python app.py           # generate the three plots
+```text
+clean GPS + IMU parquets (per participant)
+  01 prepare inputs → 02 IMU rotation → 03 merge to 12.5 Hz
+  04r rebuilt speed ─────────────────────────────────────────────┐
+  05 map matching → 06 stop-sign association                      │
+  07 windows −30 m…+20 m around each sign → 08–14 quality filters │
+  15 add speed to windows ◄──────────────────────────────────────┤
+  15b sign-road / direction filter                                │
+  16 free-flow baseline → 17a stop time & minimum speed           │
+  17r free-flow windows, excluded signs ◄─────────────────────────┤
+  19 FINAL CLASSES ◄──────────────────────────────────────────────┘
 ```
 
-Plots are saved to `$STOP_SIGN_BASE_DIR/outputs/stop_sign_plots/`
-(or set `STOP_SIGN_OUTPUT_DIR` to choose your own folder).
+Final output: `FINAL_CLASS_DIR/ALL_final_classes.csv`, one row per encounter
+(columns in [pipeline/README.md](pipeline/README.md)). No positions are
+written to it.
 
 ---
 
-### Path B — I have raw GPS/IMU parquet data
-
-If you have raw telemetry and need to run the full pipeline:
+## Quick start
 
 ```bash
-git clone https://github.com/your-org/stop-sign-behaviour.git
-cd stop-sign-behaviour
-pip install -r requirements.txt
+git clone https://github.com/Healthy-City-Lab/Stop-sign-analysis.git
+cd Stop-sign-analysis
+conda env create -f environment.yml && conda activate stop-sign-env
+#   or: pip install -r requirements.txt
 
 export STOP_SIGN_BASE_DIR=/path/to/your/project
 export STOP_SIGN_OSM_BASE=/path/to/your/osm/assets
-
-python check_setup.py   # verify paths and packages
+python check_setup.py
 ```
 
-Then run the pipeline steps in order:
+Run the steps in order (each accepts `--pid` and skips finished participants):
 
 ```bash
+python pipeline/01_prepare_pipeline_inputs.py
 python pipeline/02_imu_rotation.py
 python pipeline/03_merge_and_downsample.py
-python pipeline/04_kalman_filter_speed.py
+python pipeline/04r_rebuild_speed.py
 python pipeline/05_map_matching.py
 python pipeline/06_associate_stop_signs.py
 python pipeline/07_extract_stop_windows.py
@@ -77,228 +74,153 @@ python pipeline/12_speed_limit_filter.py
 python pipeline/13_minor_stop_filter.py
 python pipeline/14_road_bleed_filter.py
 python pipeline/15_merge_kf_speed.py
+python pipeline/15b_sign_road_approach_filter.py
 python pipeline/16_build_freeflow_baseline.py
 python pipeline/17a_classify_cohort_a.py
-python pipeline/17b_classify_cohort_b.py
-
-python app.py
+python pipeline/17r_classify_freeflow_50m_median.py
+python pipeline/19_classify_final.py
 ```
 
-Each step skips participants whose output already exists, so you can stop
-and restart at any point.
+Or for one participant end to end: `bash test_one.sh C001`.
 
-**Want to test the full pipeline on one participant first?**
-Use the included test script — it runs every step end-to-end for a single
-participant and generates the plots at the end:
+Check the rebuilt speed against CAN speed on vehicles that report it:
 
 ```bash
-# Make sure your env vars are set first (see Configuration below)
-bash test_one.sh C101          # run full pipeline for C101
-bash test_one.sh C101 --show   # same, and open plots on screen
+python tools/validate_speed_vs_can.py --pid C001
 ```
 
-What a passing run looks like:
-
-```
-── Step 02 ──  IMU rotation          C101: SKIP (already exists)
-── Step 03 ──  merge + downsample    C101: processed
-── Step 04 ──  Kalman filter speed   C101: processed
-── Step 05 ──  map matching          C101: SKIP (already exists)
-...
-── Step 17a ── classify cohort A     16 encounters classified
-── Generating plots                  4 plots saved to outputs/test_C101/
-```
-
-Once that passes, run the full pipeline on everyone by running each
-script without `--pid`. Each script also accepts `--pid` individually:
+### Try it without real data
 
 ```bash
-python pipeline/02_imu_rotation.py --pid C101
+python tools/synthetic.py --out demo_data            # SYNTHETIC trip: full stop + rolling stop
+STOP_SIGN_MERGED_DIR=demo_data STOP_SIGN_REBUILT_SPEED_DIR=demo_data/rebuilt \
+    python pipeline/04r_rebuild_speed.py --pid C001
+python tools/validate_speed_vs_can.py --pid C001     # same environment variables
+python -m pytest -q tests
 ```
-
-> **Note:** Step 01 (raw device export preparation) is not included.
-> Input parquets must follow the schema in [Data format](#data-format).
 
 ---
 
-## Installation
+## Classes (step 19)
 
-**Conda (recommended):**
+| Class | Rule (window −30 m to +20 m around the mapped sign) |
+| --- | --- |
+| `full_stop` | stationary ≥ 3 s |
+| `brief_stop` | stationary < 3 s, or minimum combined speed = 0 |
+| `rolling_stop` | 0 < minimum combined speed ≤ 8.047 km/h (5 mph) |
+| `moderate_deceleration` | minimum > 8.047 km/h and the ordered speed drop before the sign is larger than the median of the same drop in the driver's own matched free-flow windows |
+| `no_stop` | minimum > 8.047 km/h and the drop is not larger than that median |
+| `unresolved` / `unclassified` | no free-flow reference / no usable speed |
 
-```bash
-conda env create -f environment.yml
-conda activate stop-sign-env
-```
-
-**pip:**
-
-```bash
-pip install -r requirements.txt
-```
-
-**Verify your setup:**
-
-```bash
-python check_setup.py
-```
+Combined speed = min(GPS, rebuilt speed). Thresholds, their basis and all
+parameters: [docs/METHODS.md](docs/METHODS.md).
 
 ---
 
 ## Configuration
 
-All paths are set via environment variables — no source files need editing.
+All paths are set with environment variables; no source file needs editing.
 
 | Variable | What it sets | Default |
-|----------|-------------|---------|
-| `STOP_SIGN_BASE_DIR` | Project root — all other paths derive from here | `.` |
-| `STOP_SIGN_COHORT_A_DIR` | Cohort A encounter CSVs (C* participants) | `$BASE/.../stop_classification_v5c_final5` |
-| `STOP_SIGN_COHORT_B_DIR` | Cohort B window CSVs (T* participants) | `$BASE/Data_approach_windows_v6_reclassified_imuspeed` |
-| `STOP_SIGN_OUTPUT_DIR` | Output figures and CSVs | `$BASE/outputs/stop_sign_plots` |
-| `STOP_SIGN_OSM_BASE` | OSM assets folder (pipeline only) | `$BASE/osm` |
-| `STOP_SIGN_STOP_SIGNS_PKL` | Stop signs PKL (pipeline only) | `$OSM_BASE/stop_signs/stop_signs_relinked_v3.pkl` |
-| `STOP_SIGN_ALBERTA_ROADS` | Alberta road network PKL (pipeline only) | `$OSM_BASE/road_networks/alberta_roads_with_nodes.pkl` |
-| `STOP_SIGN_ONTARIO_ROADS` | Ontario road network PKL (pipeline only) | `$OSM_BASE/road_networks/ontario_roads_with_nodes.pkl` |
+| --- | --- | --- |
+| `STOP_SIGN_BASE_DIR` | project root; other paths derive from it | `.` |
+| `STOP_SIGN_SOURCE_DIR` | clean per-participant parquets read by step 01 | `$BASE/participant_data_new` |
+| `STOP_SIGN_MERGED_DIR` | step 03 output (12.5 Hz merged CSVs) | `$BASE/.../merged_csv_downsampled_12p5hz_streaming` |
+| `STOP_SIGN_REBUILT_SPEED_DIR` | step 04r output | `$MERGED_DIR/with_rebuilt_speed` |
+| `STOP_SIGN_SPEED_SOURCE` | speed used by steps 15, 17r, 19: `rebuilt` or legacy `kf` | `rebuilt` |
+| `STOP_SIGN_FINAL_CLASS_DIR` | step 19 output | `$BASE/.../stop_classification_final` |
+| `STOP_SIGN_EXCLUDED_SIGNS` | file of OSM node IDs to exclude | `config/excluded_sign_ids.txt` (empty) |
+| `STOP_SIGN_OSM_BASE` | OSM assets folder | `$BASE/osm` |
+| `STOP_SIGN_STOP_SIGNS_PKL` | stop-sign nodes PKL | `$OSM_BASE/stop_signs/stop_signs_relinked_v3.pkl` |
+| `STOP_SIGN_ALBERTA_ROADS`, `STOP_SIGN_ONTARIO_ROADS`, `STOP_SIGN_SASK_ROADS` | road-network PKLs | `$OSM_BASE/road_networks/...` |
 
-Add exports to `~/.bashrc` so they persist across sessions:
-
-```bash
-echo 'export STOP_SIGN_BASE_DIR=/path/to/your/project' >> ~/.bashrc
-source ~/.bashrc
-```
+See `config/settings.py` for every variable.
 
 ---
 
-## App usage
+## Input data format
 
-```bash
-python app.py                          # all participants
-python app.py --pids C101 C108 T103   # specific participants
-python app.py --out /path/to/figures  # custom output folder
-python app.py --show                  # display plots interactively
-python app.py --help                  # all options
-```
+Step 01 reads `<PID>_gps.parquet` and `<PID>_imu.parquet` per participant
+from `STOP_SIGN_SOURCE_DIR`. Columns:
 
----
+- **GPS:** `utc_ms`, `gps_lat`, `gps_lng`, `gps_speed_kmh`, `gps_angle_deg`,
+  `gps_satellites`, `trip_id`, `segment`, plus optional CAN columns.
+- **IMU:** `utc_ms`, `accel_x_ms2`, `accel_y_ms2`, `accel_z_ms2`, the three
+  `gyro_*_dps` columns, `trip_id`, `segment`.
 
-## Data format
-
-> **No data is included in this repository.**
-> All driving data, GPS traces, and participant information are private.
-
-### Cohort A encounter CSVs (`C*` prefix)
-
-One CSV per participant, one row per encounter.
-Location: `STOP_SIGN_COHORT_A_DIR/`
-Filename pattern: `C*_encounter_classification_*.csv`
-
-| Column | Type | Description |
-|--------|------|-------------|
-| `participant_id` | str | e.g. `C101` |
-| `encounter_id` | int | sequential index |
-| `enc_class` | str | classification label |
-| `min_combined_speed_kmh` | float | minimum approach speed (km/h) |
-| `zero_run_s` | float | stop duration (seconds) |
-| `speed_drop_kmh` | float | speed reduction max − min |
-
-### Cohort B window CSVs (`T*` prefix)
-
-One CSV per participant, many rows per encounter (time-series).
-Location: `STOP_SIGN_COHORT_B_DIR/`
-Filename pattern: `T*.csv`
-
-Required columns: `enc_class`, `speed_imu_kmh`, and one of
-`enc_id_merged` / `window_encounter_id` / `ss_encounter_id`.
-
-### Classification labels
-
-| Label | Description |
-|-------|-------------|
-| `full_stop` | Zero speed for ≥ 3 seconds |
-| `candidate_full_stop` | Zero speed for < 3 seconds |
-| `rolling_stop` | Min speed > 0 and ≤ 8.047 km/h (5 mph) |
-| `candidate_rolling_stop` | Notable deceleration but above rolling threshold |
-| `no_stop` | No meaningful speed reduction |
+The full rename tables are in `pipeline/01_prepare_pipeline_inputs.py`.
+Participant codes start with a cohort letter followed by digits (e.g. `C001`,
+`T001`). Extracting these parquets from raw device exports and building the
+OSM `.pkl` assets are not included.
 
 ---
 
-## Output files
+## Limitations
 
-| File | Description |
-|------|-------------|
-| `01a_classification_per_participant.png` | 100% stacked bar per participant |
-| `01b_classification_by_site.png` | Grouped bar by site |
-| `02_min_approach_speed.png` | Violin plot of min approach speed by class |
-| `03_stop_duration.png` | Violin plot of stop duration (cohort A only) |
-| `encounter_summary.csv` | One row per encounter |
-| `participant_summary.csv` | Per-participant counts and statistics |
+The main limitations are summarised here. The full list is in
+[docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
----
-
-## Python API
-
-```python
-from app import run_analysis
-
-enc_df, part_df, saved_paths = run_analysis(
-    pids=["C101", "C108"],
-    output_dir="my_outputs/",
-)
-
-print(enc_df["enc_class"].value_counts())
-print(part_df[["pid", "n_encounters", "pct_full_stop", "pct_no_stop"]])
-```
+- **The stop line is not mapped.** Windows are placed around the OSM stop-sign
+  node. Misplaced, missing or mis-tagged signs shift or create encounters.
+- **GPS and map matching errors** (~1 Hz, several metres) affect window
+  position and which road the vehicle is on. The filters remove the cases
+  they can detect, not all of them.
+- **Rebuilt speed** depends on GPS between fixes. Long dropouts are left
+  missing, and the filter settings are operational. Validate against CAN on
+  your own vehicles.
+- **Thresholds.** 5 mph follows the literature. The 3 s full stop, the 1 km/h
+  stationary floor and the driver-relative split between moderate
+  deceleration and no stop are operational choices.
+- **`no_stop` should be checked on video.** It can be a map or matching error
+  rather than a failure to stop.
+- **Vehicle ahead and intersection context are not considered.** Queued
+  approaches, all-way vs two-way stops, turns, weather and darkness are not
+  part of the classes.
+- **Device, region and naming assumptions** (accelerometer scale in step 02,
+  Canadian province settings, `C*`/`T*` prefixes) need adapting for other
+  data.
 
 ---
 
-## Requirements
+## Data privacy
 
-| Package | Version | Purpose |
-|---------|---------|---------|
-| Python | ≥ 3.10 | |
-| pandas | ≥ 2.0 | Data loading |
-| numpy | ≥ 1.24 | Numerics |
-| scipy | ≥ 1.10 | Statistics |
-| matplotlib | ≥ 3.7 | Figures |
-| pyarrow | ≥ 12.0 | Parquet (pipeline) |
-| tqdm | ≥ 4.65 | Progress bars (pipeline) |
-| leuvenmapmatching | ≥ 1.1.0 | Map matching (step 05) |
-| rtree | ≥ 1.0 | Spatial indexing (step 05) |
+- This repository contains **code only**: no driving data, no participant
+  information, no results.
+- All intermediate and output files contain participant data (GPS positions,
+  time stamps of driving, behaviour). Keep them on secure storage and **never
+  commit them**. The `.gitignore` blocks common data formats (`*.csv`,
+  `*.parquet`, `*.pkl`, …) and the pipeline output folders.
+- Steps 04r and 19 write no positions. Their time stamps and encounter
+  records are still personal data.
+
+---
+
+## Legacy figures app
+
+`app.py` draws three figures (class distribution, minimum approach speed,
+stop duration) from the step 17a/17b outputs with the older class labels.
+See `python app.py --help`. It is kept for reproducing earlier figures and
+does not read the step 19 classes.
 
 ---
 
 ## Repository structure
 
-```
-stop-sign-behaviour/
-├── app.py                  ← entry point
-├── check_setup.py          ← verify environment and paths
-├── config/settings.py      ← all paths and constants
-├── core/data_loader.py     ← loads encounter CSVs
-├── analysis/stop_analysis.py
-├── plots/visualizations.py ← 3 plot generators
-├── pipeline/               ← 17-step processing pipeline
-│   ├── README.md
-│   ├── 02_imu_rotation.py
-│   ├── 03_merge_and_downsample.py
-│   ├── 04_kalman_filter_speed.py
-│   ├── 05_map_matching.py
-│   ├── 06_associate_stop_signs.py
-│   ├── 07_extract_stop_windows.py  
-│   ├── 08_filter_stop_windows.py
-│   ├── 09_bearing_filter.py
-│   ├── 10_traffic_signal_filter.py
-│   ├── 11_directional_quality_filter.py
-│   ├── 12_speed_limit_filter.py
-│   ├── 13_minor_stop_filter.py
-│   ├── 14_road_bleed_filter.py
-│   ├── 15_merge_kf_speed.py
-│   ├── 16_build_freeflow_baseline.py
-│   ├── 17a_classify_cohort_a.py
-│   ├── 17b_classify_cohort_b.py
-│   └── 18_make_combined_summaries.py
-├── requirements.txt
-├── environment.yml
-├── .gitignore
+```text
+Stop-sign-analysis/
+├── config/settings.py            ← all paths and constants (environment variables)
+├── config/excluded_sign_ids.txt  ← OSM nodes to exclude (empty by default)
+├── core/speed_rebuild.py         ← rebuilt speed (step 04r)
+├── core/freeflow.py              ← final classification rules (step 19)
+├── core/data_loader.py           ← loaders for the legacy app
+├── pipeline/                     ← steps 01–19 (see pipeline/README.md)
+├── tools/validate_speed_vs_can.py
+├── tools/synthetic.py            ← synthetic test data
+├── tests/test_core.py
+├── docs/METHODS.md, docs/LIMITATIONS.md
+├── app.py, dashboard.py, plots/, analysis/   ← legacy figures and run dashboard
+├── check_setup.py, test_one.sh
+├── requirements.txt, environment.yml
 └── LICENSE
 ```
 
@@ -306,12 +228,8 @@ stop-sign-behaviour/
 
 ## Citation
 
-If you use this code in your research, please cite:
-
-> [Your citation here]
-
----
+If you use this code in your research, please cite this repository.
 
 ## License
 
-MIT License — see [LICENSE](LICENSE) for details.
+MIT License — see [LICENSE](LICENSE).
