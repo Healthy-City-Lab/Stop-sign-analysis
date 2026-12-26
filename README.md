@@ -4,9 +4,6 @@ A pipeline that classifies stop-sign behaviour from naturalistic driving data
 (GPS + IMU recorded in the vehicle). Every stop-sign encounter is labelled
 **full stop, brief stop, rolling stop, moderate deceleration or no stop**.
 
-Built for a multi-site naturalistic driving study with two cohorts
-(`C*` and `T*` participant-code prefixes). **No data are included.**
-
 ---
 
 ## What is new in version 2
@@ -81,12 +78,6 @@ python pipeline/19_classify_final.py
 ```
 
 Or for one participant end to end: `bash test_one.sh C001`.
-
-Check the speed against CAN speed on vehicles that report it:
-
-```bash
-python tools/validate_speed_vs_can.py --pid C001
-```
 
 ### Try it without real data
 
@@ -175,9 +166,6 @@ The main limitations are summarised here. The full list is in
 - **Vehicle ahead and intersection context are not considered.** Queued
   approaches, all-way vs two-way stops, turns, weather and darkness are not
   part of the classes.
-- **Device, region and naming assumptions** (accelerometer scale in step 02,
-  Canadian province settings, `C*`/`T*` prefixes) need adapting for other
-  data.
 
 ---
 
