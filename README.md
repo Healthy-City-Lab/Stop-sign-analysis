@@ -79,6 +79,12 @@ python pipeline/19_classify_final.py
 
 Or for one participant end to end: `bash test_one.sh C001`.
 
+Check the speed against CAN speed on vehicles that report it:
+
+```bash
+python tools/validate_speed_vs_can.py --pid C001
+```
+
 ### Try it without real data
 
 ```bash

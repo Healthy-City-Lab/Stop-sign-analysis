@@ -84,14 +84,6 @@ Read this before using the pipeline or interpreting its classes.
 - **Inputs.** Step 01 starts from clean per-participant GPS and IMU parquet
   files. Extracting these from the raw device exports, and building the OSM
   road and stop-sign files, are not included.
-- **Device-specific settings.** Step 02 multiplies the accelerometer by 4:
-  the original study's input files were scaled for a ±2 g range while the
-  device records ±8 g. Check the scale for your device. (Step 04r fits its
-  own scale per trip and does not depend on this.)
-- **Regional settings.** Province bounding boxes and road-network files in
-  step 05 are set for Canadian provinces; participant-code prefixes (`C*`,
-  `T*`) select the cohort and default province. Adapt `config/settings.py`
-  and step 05/08 for other regions or naming schemes.
 - **Older outputs.** Steps 17b and 18 and the plotting app
   (`app.py`) use the older class labels. They are kept for
   reproducibility only.
