@@ -3,7 +3,7 @@ from __future__ import annotations
 """
 15_merge_kf_speed.py
 Merges Kalman-filtered speed into final4 windows using timestamp join.
-Input: WINDOWS_FINAL4_DIR/ + SPEED_DIR/ (rebuilt speed, step 04r; legacy KF, step 04)
+Input: WINDOWS_FINAL4_DIR/ + SPEED_DIR/ (step 04r speed by default; step 04 if STOP_SIGN_SPEED_SOURCE=kf)
 Output: WINDOWS_FINAL4_KF_DIR/  (then step 15b -> WINDOWS_FINAL5_DIR/)
 """
 # ── PATH CONFIGURATION ────────────────────────────────────────────────────────
@@ -64,7 +64,7 @@ warnings.filterwarnings("ignore")
 WINDOWS_DIR = WINDOWS_FINAL4_DIR
 WINDOWS_GLOB = "*_final4_keep.csv"
 
-KF_DIR = SPEED_DIR   # rebuilt speed (step 04r) by default; legacy KF if STOP_SIGN_SPEED_SOURCE=kf
+KF_DIR = SPEED_DIR   # step 04r speed by default; step 04 if STOP_SIGN_SPEED_SOURCE=kf
 KF_GLOB = "*_with_kf_speed.csv"
 
 OUT_DIR = WINDOWS_FINAL4_KF_DIR

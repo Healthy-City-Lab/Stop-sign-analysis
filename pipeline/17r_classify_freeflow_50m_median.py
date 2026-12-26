@@ -4,7 +4,7 @@ from __future__ import annotations
 17r_classify_freeflow_50m_median.py
 Final classification: higher-speed encounters vs the median max-min speed of
 the participant's own 50-m free-flow windows.
-Input: STOPS_DIR/ + SPEED_DIR/ (rebuilt speed, step 04r; or legacy KF, step 04)
+Input: STOPS_DIR/ + SPEED_DIR/ (step 04r speed by default; step 04 if STOP_SIGN_SPEED_SOURCE=kf)
        + CALGARY_ENC_DIR/ (step 17a output)
 Output: FREEFLOW_50M_DIR/ + REVISED_CLASS_DIR/
 """
@@ -146,7 +146,7 @@ def haversine_vector_m(lat: np.ndarray, lon: np.ndarray) -> np.ndarray:
 # CONFIG
 # ============================================================
 STOPS_GLOB = "*_merged_12p5hz_with_mapmatch_stops_v5.csv"
-KF_DIR = SPEED_DIR      # rebuilt speed (step 04r) by default; legacy KF if STOP_SIGN_SPEED_SOURCE=kf
+KF_DIR = SPEED_DIR      # step 04r speed by default; step 04 if STOP_SIGN_SPEED_SOURCE=kf
 KF_GLOB = "{pid}_merged_12p5hz_with_kf_speed.csv"
 CLASS_DIR = CALGARY_ENC_DIR
 ENC_GLOB = "*_encounter_classification_final5_qc_gps_kf.csv"

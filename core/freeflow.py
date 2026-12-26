@@ -21,7 +21,7 @@ Classes (window -30 m to +20 m around the mapped stop sign)
       moderate_deceleration if D3 > ref, else no_stop; no reference -> unresolved
   unclassified            no usable speed in the window
 
-"Combined speed" = min(GPS speed, rebuilt speed) per row, as computed by step
+"Combined speed" = min(GPS speed, step 04r speed) per row, as computed by step
 17a (zero_run_s, min_combined_speed_kmh).
 
 Free-flow rows (load_control_file): speed >= 1 km/h, > 30 m from any stop sign,

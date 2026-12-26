@@ -11,12 +11,11 @@ Built for a multi-site naturalistic driving study with two cohorts
 
 ## What is new in version 2
 
-| Change | Why |
+| Change | What it does |
 | --- | --- |
-| **Step 04r — rebuilt speed** replaces the legacy Kalman speed (step 04) | The legacy speed restarted every ~10-s recording segment and reused each 1 Hz GPS fix ~12 times, which created speed jumps. The rebuilt speed removes segment overlaps, uses each GPS fix once, fits the accelerometer to GPS per trip, and smooths with a Kalman filter + RTS smoother. |
-| **Step 19 — final classes** | Higher-speed approaches are split into *moderate deceleration* vs *no stop* by comparing the ordered speed drop before the sign with the driver's own free-flow driving (matched sample count, split point and duration). A GPS-reference version is provided as a sensitivity check. |
-| Steps 01, 15b, 17r added | input preparation; sign-road / direction filter; 50-m free-flow windows and excluded-sign flag |
-| `tools/validate_speed_vs_can.py` | compares the rebuilt speed with CAN speed where the vehicle reports it |
+| **More filtering of stop-sign encounters** | Step 15b removes encounters where the vehicle was not on the sign's road or the sign does not face the direction of travel. Specific sign locations can be excluded with `config/excluded_sign_ids.txt` (step 17r). |
+| **Updated stop classification** (steps 17r and 19) | Higher-speed approaches are split into *moderate deceleration* vs *no stop* by comparing the ordered speed drop before the sign with the driver's own free-flow driving (matched sample count, split point and duration). A GPS-reference version is provided as a sensitivity check. |
+| Step 01 | prepares the input files for the pipeline |
 | `tools/synthetic.py`, `tests/` | synthetic data and tests, so the code can be checked without any real data |
 | `docs/METHODS.md`, `docs/LIMITATIONS.md` | rules, thresholds and their basis; limitations |
 
@@ -27,7 +26,7 @@ Built for a multi-site naturalistic driving study with two cohorts
 ```text
 clean GPS + IMU parquets (per participant)
   01 prepare inputs → 02 IMU rotation → 03 merge to 12.5 Hz
-  04r rebuilt speed ─────────────────────────────────────────────┐
+  04r speed (GPS + IMU) ─────────────────────────────────────────┐
   05 map matching → 06 stop-sign association                      │
   07 windows −30 m…+20 m around each sign → 08–14 quality filters │
   15 add speed to windows ◄──────────────────────────────────────┤
@@ -83,7 +82,7 @@ python pipeline/19_classify_final.py
 
 Or for one participant end to end: `bash test_one.sh C001`.
 
-Check the rebuilt speed against CAN speed on vehicles that report it:
+Check the speed against CAN speed on vehicles that report it:
 
 ```bash
 python tools/validate_speed_vs_can.py --pid C001
@@ -112,7 +111,7 @@ python -m pytest -q tests
 | `no_stop` | minimum > 8.047 km/h and the drop is not larger than that median |
 | `unresolved` / `unclassified` | no free-flow reference / no usable speed |
 
-Combined speed = min(GPS, rebuilt speed). Thresholds, their basis and all
+Combined speed = min(GPS speed, step 04r speed). Thresholds, their basis and all
 parameters: [docs/METHODS.md](docs/METHODS.md).
 
 ---
@@ -127,7 +126,7 @@ All paths are set with environment variables; no source file needs editing.
 | `STOP_SIGN_SOURCE_DIR` | clean per-participant parquets read by step 01 | `$BASE/participant_data_new` |
 | `STOP_SIGN_MERGED_DIR` | step 03 output (12.5 Hz merged CSVs) | `$BASE/.../merged_csv_downsampled_12p5hz_streaming` |
 | `STOP_SIGN_REBUILT_SPEED_DIR` | step 04r output | `$MERGED_DIR/with_rebuilt_speed` |
-| `STOP_SIGN_SPEED_SOURCE` | speed used by steps 15, 17r, 19: `rebuilt` or legacy `kf` | `rebuilt` |
+| `STOP_SIGN_SPEED_SOURCE` | speed used by steps 15, 17r, 19: `rebuilt` (step 04r) or `kf` (step 04) | `rebuilt` |
 | `STOP_SIGN_FINAL_CLASS_DIR` | step 19 output | `$BASE/.../stop_classification_final` |
 | `STOP_SIGN_EXCLUDED_SIGNS` | file of OSM node IDs to exclude | `config/excluded_sign_ids.txt` (empty) |
 | `STOP_SIGN_OSM_BASE` | OSM assets folder | `$BASE/osm` |
@@ -165,7 +164,7 @@ The main limitations are summarised here. The full list is in
 - **GPS and map matching errors** (~1 Hz, several metres) affect window
   position and which road the vehicle is on. The filters remove the cases
   they can detect, not all of them.
-- **Rebuilt speed** depends on GPS between fixes. Long dropouts are left
+- **Speed** depends on GPS between fixes. Long dropouts are left
   missing, and the filter settings are operational. Validate against CAN on
   your own vehicles.
 - **Thresholds.** 5 mph follows the literature. The 3 s full stop, the 1 km/h
@@ -210,7 +209,7 @@ does not read the step 19 classes.
 Stop-sign-analysis/
 ├── config/settings.py            ← all paths and constants (environment variables)
 ├── config/excluded_sign_ids.txt  ← OSM nodes to exclude (empty by default)
-├── core/speed_rebuild.py         ← rebuilt speed (step 04r)
+├── core/speed_rebuild.py         ← speed from GPS + IMU (step 04r)
 ├── core/freeflow.py              ← final classification rules (step 19)
 ├── core/data_loader.py           ← loaders for the legacy app
 ├── pipeline/                     ← steps 01–19 (see pipeline/README.md)

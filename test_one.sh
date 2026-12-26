@@ -43,7 +43,7 @@ run() {
 run 01   # prepare pipeline inputs (skips if already present)
 run 02   # IMU rotation
 run 03   # merge + downsample
-run 04r  # rebuilt speed (replaces legacy step 04)
+run 04r  # speed from GPS + IMU
 run 05   # map matching
 run 06   # associate stop signs
 run 07   # extract stop windows
@@ -54,7 +54,7 @@ run 11   # directional quality filter
 run 12   # speed limit filter
 run 13   # minor stop filter
 run 14   # road bleed filter
-run 15   # merge speed (rebuilt by default) into windows
+run 15   # merge speed (step 04r by default) into windows
 run 15b  # sign-road approach filter
 run 16   # build freeflow baseline
 run 17a  # classify cohort A (old SD rule)

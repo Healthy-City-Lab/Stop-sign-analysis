@@ -30,7 +30,7 @@ Read this before using the pipeline or interpreting its classes.
 - Distance along the path in the window comes from GPS positions, so the
   −30/+20 m window boundaries carry GPS error.
 
-## Rebuilt speed
+## Speed (step 04r)
 
 - The speed relies on GPS for its level and on the accelerometer only between
   fixes. Long GPS dropouts are left missing (> 5 s from a fix); encounters in
@@ -42,7 +42,7 @@ Read this before using the pipeline or interpreting its classes.
 - Filter noise settings are operational. Validate against CAN speed on
   vehicles that report it (`tools/validate_speed_vs_can.py`); vehicles without
   CAN can only be checked against GPS.
-- Stationary detection uses a 1 km/h noise floor on min(GPS, rebuilt speed).
+- Stationary detection uses a 1 km/h noise floor on min(GPS, step 04r speed).
   A very slow creep below that floor counts as stationary.
 
 ## Classification
@@ -57,7 +57,7 @@ Read this before using the pipeline or interpreting its classes.
   *unresolved*. The two classes therefore mean "slowed more / not more than
   this driver usually varies in free flow", not an absolute speed reduction.
 - **The free-flow reference is mixed-source.** Free-flow rows are selected on
-  the continuous file's (GPS) speed and the windows then use the rebuilt
+  the continuous file's (GPS) speed and the windows then use the step 04r
   speed, as in the original analysis. `class_final_gpsref` (GPS throughout) is
   provided as a sensitivity check.
 - **`no_stop` needs checking.** A *no stop* can be a genuine failure to stop
@@ -92,8 +92,8 @@ Read this before using the pipeline or interpreting its classes.
   step 05 are set for Canadian provinces; participant-code prefixes (`C*`,
   `T*`) select the cohort and default province. Adapt `config/settings.py`
   and step 05/08 for other regions or naming schemes.
-- **Legacy outputs.** Steps 04 (legacy speed), 17b and 18 and the plotting app
-  (`app.py`) use the older class labels and speed. They are kept for
+- **Older outputs.** Steps 17b and 18 and the plotting app
+  (`app.py`) use the older class labels. They are kept for
   reproducibility only.
 - **Resources.** Intermediate files are large CSVs. Run one participant per
   process on machines with limited memory.

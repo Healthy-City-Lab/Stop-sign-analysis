@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
 04r_rebuild_speed.py
-Rebuilt 12.5 Hz speed (replaces the legacy Kalman speed of step 04).
+12.5 Hz speed from GPS + IMU (default speed for steps 15, 17r and 19).
 Input:  MERGED_DIR/<PID>_merged_12p5hz.csv          (step 03 output)
 Output: REBUILT_SPEED_DIR/<PID>_merged_12p5hz_with_kf_speed.csv
         REBUILT_SPEED_DIR/logs/<PID>_rebuild_log.csv  (one row per trip)
 
-The output keeps the legacy file name and column name (speed_kf_kmh) so that
+The output uses the same file name and column name (speed_kf_kmh) as step 04, so that
 steps 15 and 17r read it without changes. Columns:
-    hawkUtcTime_ms, trip_id, speed_kf_kmh (rebuilt), gps_speed_kmh,
+    hawkUtcTime_ms, trip_id, speed_kf_kmh (step 04r speed), gps_speed_kmh,
     a_fwd_imu_ms2, accel_bias_ms2 [, can_speed_kmh, can_brake_pct]
 No positions are written.
 
@@ -32,7 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from config.settings import MERGED_DIR, REBUILT_SPEED_DIR  # noqa: E402
 from core.speed_rebuild import RebuildParams, rebuild_file  # noqa: E402
 
-MAX_PLAUSIBLE_KMH = 250.0   # any rebuilt speed above this = processing error, file is not written
+MAX_PLAUSIBLE_KMH = 250.0   # any speed above this = processing error, file is not written
 
 
 def main() -> None:
@@ -64,7 +64,7 @@ def main() -> None:
         R, log = rebuild_file(fp, p)
         vmax = float(R.speed_kf_kmh.max()) if len(R) else float("nan")
         if vmax > MAX_PLAUSIBLE_KMH:
-            print(f"{pid}: ERROR rebuilt max speed {vmax:.0f} km/h > {MAX_PLAUSIBLE_KMH:.0f} - not written; check the log")
+            print(f"{pid}: ERROR max speed {vmax:.0f} km/h > {MAX_PLAUSIBLE_KMH:.0f} - not written; check the log")
             log.to_csv(out_dir / "logs" / f"{pid}_rebuild_log.csv", index=False)
             continue
         tmp = out.with_suffix(".csv.partial")

@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
 """
-04_kalman_filter_speed.py  —  LEGACY (use 04r_rebuild_speed.py)
+04_kalman_filter_speed.py  —  optional, simpler speed (default: 04r_rebuild_speed.py)
 ==========================
-DEPRECATED: kept only to reproduce earlier outputs. This filter restarts at
-every ~10-s recording segment, reads overlapping segment rows twice and uses
-each repeated 1 Hz GPS fix as many measurements, which produces speed jumps.
-See docs/METHODS.md. Steps 15/17r/19 read this output only when
-STOP_SIGN_SPEED_SOURCE=kf.
+Runs per recording segment on the rows as stored; it does not remove segment
+overlaps or repeated GPS fixes (see docs/METHODS.md). Steps 15/17r/19 read
+this output only when STOP_SIGN_SPEED_SOURCE=kf.
 
 Applies a 1-D Kalman filter to GPS speed fused with longitudinal IMU
 acceleration to produce a cleaner speed estimate (speed_kf_kmh).

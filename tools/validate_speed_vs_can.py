@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
 tools/validate_speed_vs_can.py
-Compare the rebuilt speed (step 04r) and GPS speed with the vehicle's CAN speed,
+Compare the step 04r speed and GPS speed with the vehicle's CAN speed,
 for vehicles that report it. CAN is used as a reference only, never as a metric.
 
 Input:  REBUILT_SPEED_DIR/<PID>_merged_12p5hz_with_kf_speed.csv  (needs can_speed_kmh)
-        optional: KF_SPEED_DIR/<PID>_merged_12p5hz_with_kf_speed.csv (legacy step-04 speed)
+        optional: KF_SPEED_DIR/<PID>_merged_12p5hz_with_kf_speed.csv (step 04 speed)
 Output: REBUILT_SPEED_DIR/validation/<PID>_speed_validation.csv (aggregate statistics only)
 
 Statistics at CAN update rows while CAN >= 5 km/h:
@@ -42,15 +42,15 @@ def grid_acc(t, v, win_s=1.0):
 def validate(pid: str) -> pd.DataFrame:
     R = pd.read_csv(REBUILT_SPEED_DIR / f"{pid}_merged_12p5hz_with_kf_speed.csv")
     if "can_speed_kmh" not in R or R.can_speed_kmh.notna().sum() < 50:
-        raise SystemExit(f"{pid}: no CAN speed in the rebuilt file")
-    R = R.rename(columns={"speed_kf_kmh": "rebuilt", "gps_speed_kmh": "gps"})
-    vers = ["rebuilt", "gps"]
-    legacy = KF_SPEED_DIR / f"{pid}_merged_12p5hz_with_kf_speed.csv"
-    if legacy.exists():
-        L = pd.read_csv(legacy, usecols=["hawkUtcTime_ms", "speed_kf_kmh"]).rename(columns={"speed_kf_kmh": "legacy_kf"})
+        raise SystemExit(f"{pid}: no CAN speed in the step 04r file")
+    R = R.rename(columns={"speed_kf_kmh": "speed_04r", "gps_speed_kmh": "gps"})
+    vers = ["speed_04r", "gps"]
+    step04_file = KF_SPEED_DIR / f"{pid}_merged_12p5hz_with_kf_speed.csv"
+    if step04_file.exists():
+        L = pd.read_csv(step04_file, usecols=["hawkUtcTime_ms", "speed_kf_kmh"]).rename(columns={"speed_kf_kmh": "speed_04"})
         L = L.drop_duplicates("hawkUtcTime_ms")
         R = R.merge(L, on="hawkUtcTime_ms", how="left")
-        vers.append("legacy_kf")
+        vers.append("speed_04")
     shifts = np.round(np.arange(-2.0, 2.01, 0.08), 2)
     err = {k: [] for k in vers}; lag = {k: {} for k in vers}; acc = {k: [] for k in vers}
     jumps = {k: 0 for k in vers}; hours = 0.0
@@ -60,7 +60,7 @@ def validate(pid: str) -> pd.DataFrame:
         if len(t) < 100:
             continue
         dt = np.diff(t)
-        mv = X.rebuilt.to_numpy(float) >= 5
+        mv = X.speed_04r.to_numpy(float) >= 5
         hours += float((np.r_[np.where((dt > 0) & (dt <= 0.5), dt, 0), 0] * mv).sum()) / 3600
         can = X.can_speed_kmh.to_numpy(float)
         okc = np.isfinite(can)

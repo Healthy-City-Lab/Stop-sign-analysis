@@ -4,7 +4,7 @@ tools/synthetic.py
 ==================
 SYNTHETIC test data (no real driving data): one simulated trip in the format of
 the step-03 merged file (<PID>_merged_12p5hz.csv), with the problems the
-rebuilt speed is designed to handle:
+speed step (04r) has to handle:
 
   * 12.5 Hz rows stored as ~10-s segments whose ends overlap (duplicate rows)
   * 1 Hz GPS fixes, reported with latency, repeated on every row until the next fix

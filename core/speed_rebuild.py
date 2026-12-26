@@ -1,20 +1,17 @@
 """
 core/speed_rebuild.py
 =====================
-Rebuilt 12.5 Hz vehicle speed from the merged GPS + IMU file (step 03 output).
+12.5 Hz vehicle speed from the merged GPS + IMU file (step 03 output).
 
-Why this replaces the legacy Kalman speed (step 04)
----------------------------------------------------
+What the method has to handle
+-----------------------------
 The device writes each trip as ~10-s recording segments. In the merged files
 
   1. consecutive segments overlap (typically < 1 s), so rows are duplicated and
      interleaved;
-  2. the legacy filter restarted at every segment, which produced two speed
-     tracks inside each overlap and visible jumps every ~10 s;
-  3. each 12.5 Hz row carries the nearest 1 Hz GPS fix, so one fix was used as
-     ~12 separate measurements, some up to 0.75 s early;
-  4. the legacy prediction step used a raw accelerometer axis (no mounting
-     rotation, gravity not removed).
+  2. each 12.5 Hz row carries the nearest 1 Hz GPS fix, so one fix appears on
+     ~12 rows, some up to 0.75 s before the fix time;
+  3. the accelerometer is mounted at an unknown tilt and includes gravity.
 
 Method, per trip
 ----------------
@@ -38,7 +35,7 @@ Method, per trip
   e. The stationary tail after the last moving sample (>= 5 km/h) is trimmed
      to 5 s.
 
-All parameters are operational choices (documented in docs/METRICS.md). Check
+All parameters are operational choices (documented in docs/METHODS.md). Check
 them against a reference speed (e.g. vehicle CAN speed) on your own vehicles
 with tools/validate_speed_vs_can.py before relying on derivatives of speed.
 
@@ -245,7 +242,7 @@ def rebuild_trip(trip, T: pd.DataFrame, p: RebuildParams) -> tuple[pd.DataFrame 
     out = pd.DataFrame({
         "hawkUtcTime_ms": T.hawkUtcTime_ms.to_numpy(),
         "trip_id": trip,
-        "speed_kf_kmh": vk,                       # rebuilt speed (column name kept for steps 15/17r)
+        "speed_kf_kmh": vk,                       # step 04r speed (same column name as step 04)
         "gps_speed_kmh": T.speed.to_numpy(float),
         "a_fwd_imu_ms2": a,
         "accel_bias_ms2": bias,

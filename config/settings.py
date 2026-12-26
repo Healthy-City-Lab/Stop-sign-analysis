@@ -66,10 +66,10 @@ MERGED_DIR = Path(os.environ.get("STOP_SIGN_MERGED_DIR", _PIPE / "merged_csv_dow
 # Step 03 — IMU rotation output (run BEFORE step 02 if using rotated accel)
 IMU_ROT_DIR = Path(os.environ.get("STOP_SIGN_IMU_ROT_DIR", BASE_DIR / "pipeline_imu_rotated"))
 
-# Step 04 — LEGACY Kalman filter speed (kept for reproducing older outputs only)
+# Step 04 — simpler per-segment Kalman filter speed (optional alternative)
 KF_SPEED_DIR = Path(os.environ.get("STOP_SIGN_KF_DIR",  MERGED_DIR / "with_kf_speed"))
 
-# Step 04r — rebuilt speed (de-overlapped segments, each GPS fix used once,
+# Step 04r — speed from GPS + IMU (de-overlapped segments, each GPS fix used once,
 # IMU forward acceleration fitted per trip, Kalman filter + RTS smoother).
 # Written under the same file name and column name (speed_kf_kmh) as step 04,
 # so steps 15 and 17r can read either source.
@@ -77,8 +77,8 @@ REBUILT_SPEED_DIR = Path(os.environ.get("STOP_SIGN_REBUILT_SPEED_DIR",
                                         MERGED_DIR / "with_rebuilt_speed"))
 
 # Which speed the classification steps (15, 17r, 19) read:
-#   "rebuilt" (default, recommended) -> REBUILT_SPEED_DIR
-#   "kf"      (legacy)               -> KF_SPEED_DIR
+#   "rebuilt" (default, step 04r) -> REBUILT_SPEED_DIR
+#   "kf"      (step 04)           -> KF_SPEED_DIR
 SPEED_SOURCE = os.environ.get("STOP_SIGN_SPEED_SOURCE", "rebuilt").strip().lower()
 if SPEED_SOURCE not in ("rebuilt", "kf"):
     raise ValueError("STOP_SIGN_SPEED_SOURCE must be 'rebuilt' or 'kf'")

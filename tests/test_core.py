@@ -36,7 +36,7 @@ def test_rebuild_removes_overlap_and_tracks_true_speed(tmp_path):
 
 
 def _combined_min_speed(R, truth, s_sign):
-    """Minimum of min(rebuilt, GPS) speed in the -30..+20 m window around a simulated sign."""
+    """Minimum of min(step 04r, GPS) speed in the -30..+20 m window around a simulated sign."""
     m = truth.merge(R, on="hawkUtcTime_ms")
     w = (m.s_m >= s_sign - 30) & (m.s_m <= s_sign + 20)
     return float(np.fmin(m.speed_kf_kmh[w], m.gps_speed_kmh[w]).min())

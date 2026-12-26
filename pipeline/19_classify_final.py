@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """
 19_classify_final.py
-Final stop classes on the rebuilt speed (rules in core/freeflow.py).
+Final stop classes (rules in core/freeflow.py).
 Input:  REVISED_CLASS_DIR/<PID>_encounter_classification_revised_median.csv  (step 17r:
             zero_run_s, min_combined_speed_kmh, maxspeed_kmh_context, exclude_yield_sign)
         WINDOWS_FINAL5_DIR/<PID>_final5_keep.csv                             (step 15b: window rows)
         STOPS_DIR/<PID>_merged_12p5hz_with_mapmatch_stops_v5.csv             (step 06: continuous rows)
-        SPEED_DIR/<PID>_merged_12p5hz_with_kf_speed.csv                      (step 04r: rebuilt speed)
+        SPEED_DIR/<PID>_merged_12p5hz_with_kf_speed.csv                      (step 04r speed)
 Output: FINAL_CLASS_DIR/<PID>_final_classes.csv  and  FINAL_CLASS_DIR/ALL_final_classes.csv
 
 Columns (no positions):
     participant_id, encounter_id, zero_run_s, v_min_comb, exclude_yield_sign, class_17r,
-    class_final          main result: free-flow windows on the selected speed (rebuilt by default)
+    class_final          main result: free-flow windows on the selected speed (step 04r by default)
     class_final_gpsref   sensitivity: free-flow windows on GPS speed (as the original manuscript helper)
     n, k, dur, D3        higher-speed encounters: window samples, split index, duration (s), ordered drop (km/h)
     tier_*, nwin_*, ref_*  reference tier, number of matched free-flow windows, P50 reference (km/h)
@@ -36,7 +36,7 @@ from config.settings import (FINAL_CLASS_DIR, REVISED_CLASS_DIR, SPEED_DIR, STOP
                              WINDOWS_FINAL5_DIR)
 from core import freeflow as F  # noqa: E402
 
-SPEED_TOL_S = 0.08     # rebuilt speed joined to the continuous rows by nearest time within 80 ms
+SPEED_TOL_S = 0.08     # step 04r speed joined to the continuous rows by nearest time within 80 ms
 
 
 def run_pid(pid: str) -> pd.DataFrame:
@@ -74,7 +74,7 @@ def run_pid(pid: str) -> pd.DataFrame:
         vr = m.speed_kf_kmh.to_numpy(float)
         cover = float(np.isfinite(vr).mean())
         # Free-flow rows were selected (incl. the IQR fences) on the continuous file's speed;
-        # the windows themselves use the selected (rebuilt) speed, as in the original analysis.
+        # the windows themselves use the selected (step 04r) speed, as in the original analysis.
         df["speed_kmh"] = vr
         df["_eligible"] = df["_eligible"].to_numpy(bool) & np.isfinite(vr) & (vr >= F.MIN_FREEFLOW_SPEED_KMH)
         Wr = F.windows(df, need)

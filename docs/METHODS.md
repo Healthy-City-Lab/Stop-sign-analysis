@@ -1,23 +1,23 @@
-# Methods: rebuilt speed and stop classification
+# Methods: speed and stop classification
 
 This page documents what steps 04r and 19 compute and where each threshold
 comes from. *Literature* = a published definition is reused; *operational* =
 a choice made for this pipeline. Operational values were fixed before any
 outcome analysis. Check them on your own data before relying on them.
 
-## 1. Rebuilt speed (step 04r, `core/speed_rebuild.py`)
+## 1. Speed (step 04r, `core/speed_rebuild.py`)
 
-### Why the legacy speed (step 04) is replaced
+### What the speed step has to handle
 
-| Problem in the merged 12.5 Hz files | Effect on the legacy Kalman speed |
+| Property of the merged 12.5 Hz files | How step 04r handles it |
 | --- | --- |
-| Trips are stored as ~10-s recording segments whose ends overlap | duplicated, interleaved rows |
-| The filter restarted at every segment | two speed tracks in each overlap; jumps every ~10 s |
-| Each row carries the nearest 1 Hz GPS fix | one fix used as ~12 measurements, some early |
-| Prediction used a raw accelerometer axis | mounting tilt and gravity not removed |
+| Trips are stored as ~10-s recording segments whose ends overlap | overlapping rows are removed before filtering |
+| Each row carries the nearest 1 Hz GPS fix | each fix is used once, at its own time |
+| The accelerometer is mounted at an unknown tilt | the forward axis is fitted per trip |
 
-Speed derivatives (deceleration, jerk) computed from the legacy speed are
-dominated by these artefacts. Keep step 04 only to reproduce old outputs.
+Step 04 is a simpler alternative: a Kalman filter run per recording segment
+on the rows as stored. It does not handle the properties above, so step 04r
+is the default.
 
 ### Method (per trip)
 
@@ -47,7 +47,7 @@ dominated by these artefacts. Keep step 04 only to reproduce old outputs.
 | Restart gap | 2 s | operational |
 | Plausibility check | output not written if any speed > 250 km/h | operational |
 
-**Validation.** In the original study the rebuilt speed was checked against
+**Validation.** In the original study the step 04r speed was checked against
 vehicle CAN speed on the vehicles that report it, and against GPS on all
 vehicles. CAN was used only as a reference, never as an outcome. Run
 `tools/validate_speed_vs_can.py` on your own vehicles. It reports bias, MAE,
@@ -61,7 +61,7 @@ vehicles with CAN.
 approach to the mapped stop-sign position (step 07). The stop line itself is
 not mapped.
 
-**Combined speed.** min(GPS speed, rebuilt speed) on each row (step 17a).
+**Combined speed.** min(GPS speed, step 04r speed) on each row (step 17a).
 Taking the minimum guards against either source failing to reach zero.
 
 | Class | Rule | Basis |
@@ -93,7 +93,7 @@ windows. The first tier with ≥ 5 windows is used:
 3. all of the driver's eligible windows.
 
 Free-flow rows are selected on the continuous file's speed (GPS); the
-windows then use the rebuilt speed (`class_final`). `class_final_gpsref`
+windows then use the step 04r speed (`class_final`). `class_final_gpsref`
 uses GPS speed throughout. Compare the two as a sensitivity check.
 
 **Excluded signs.** Nodes listed in `config/excluded_sign_ids.txt` are

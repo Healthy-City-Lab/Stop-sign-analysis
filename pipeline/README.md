@@ -16,8 +16,8 @@ selected participants only.
 | 01 | `01_prepare_pipeline_inputs.py` | `SOURCE_DIR/*_gps.parquet` + `*_imu.parquet` → `GPS_DIR/*_gps_pipeline.parquet` + `*_imu_pipeline.parquet` |
 | 02 | `02_imu_rotation.py` | `GPS_DIR/*_imu_pipeline.parquet` → `IMU_ROT_DIR/` |
 | 03 | `03_merge_and_downsample.py` | `GPS_DIR/*_gps_pipeline.parquet` + `IMU_ROT_DIR/` → `MERGED_DIR/*_merged_12p5hz.csv` |
-| **04r** | **`04r_rebuild_speed.py`** | `MERGED_DIR/` → `REBUILT_SPEED_DIR/` (rebuilt speed; **use this**) |
-| 04 | `04_kalman_filter_speed.py` | `MERGED_DIR/` → `KF_SPEED_DIR/` (*legacy*, only to reproduce old outputs) |
+| 04r | `04r_rebuild_speed.py` | `MERGED_DIR/` → `REBUILT_SPEED_DIR/` (speed from GPS + IMU; default) |
+| 04 | `04_kalman_filter_speed.py` | `MERGED_DIR/` → `KF_SPEED_DIR/` (simpler alternative, optional) |
 | 05 | `05_map_matching.py` | `GPS_DIR/` + `MERGED_DIR/` + road PKLs → `MAPMATCH_DIR/` |
 | 06 | `06_associate_stop_signs.py` | `MAPMATCH_DIR/` + stop sign PKL → `STOPS_DIR/` |
 | 07 | `07_extract_stop_windows.py` | `STOPS_DIR/` → `WINDOWS_RAW_DIR/` (−30 m to +20 m around the sign) |
@@ -37,22 +37,20 @@ selected participants only.
 | 17b, 18 | `17b_classify_cohort_b.py`, `18_make_combined_summaries.py` | older approach-window format and summaries (see below) |
 
 `SPEED_DIR` is `REBUILT_SPEED_DIR` by default. Set
-`STOP_SIGN_SPEED_SOURCE=kf` to run steps 15, 17r and 19 on the legacy speed
-instead (not recommended; see `docs/METHODS.md`).
+`STOP_SIGN_SPEED_SOURCE=kf` to run steps 15, 17r and 19 on the step 04 speed
+instead (see `docs/METHODS.md`).
 
 ---
 
-## What the new steps do
+## Notes on selected steps
 
-**Step 04r — rebuilt speed.** The device stores trips as overlapping ~10-s
-segments and the merged rows repeat each 1 Hz GPS fix ~12 times. The legacy
-filter (step 04) restarted every segment and treated every repeated fix as a
-new measurement, which produced speed jumps. Step 04r removes the overlaps,
-uses each GPS fix once at its own time (corrected for GPS latency), fits the
-forward acceleration from the accelerometer to the GPS speed change per trip,
-and runs a Kalman filter with a backward (RTS) smoother. Output keeps the
-legacy file name and the column name `speed_kf_kmh`, so steps 15 and 17r read
-it unchanged. Check it against CAN speed where available:
+**Step 04r — speed.** The device stores trips as overlapping ~10-s segments
+and the merged rows repeat each 1 Hz GPS fix ~12 times. Step 04r removes the
+overlaps, uses each GPS fix once at its own time (corrected for GPS latency),
+fits the forward acceleration from the accelerometer to the GPS speed change
+per trip, and runs a Kalman filter with a backward (RTS) smoother. Output
+uses the file name `*_with_kf_speed.csv` and the column name `speed_kf_kmh`,
+the same as step 04. Check it against CAN speed where available:
 `python tools/validate_speed_vs_can.py --pid <PID>`.
 
 **Step 15b** removes encounters where the vehicle was not on the sign's road
@@ -62,13 +60,13 @@ it unchanged. Check it against CAN speed where available:
 sign nodes (`config/excluded_sign_ids.txt`, empty by default).
 
 **Step 19 — final classes.** Full, brief and rolling stops come from the
-stationary time and minimum combined speed min(GPS, rebuilt) in the −30 m to
+stationary time and minimum combined speed min(GPS, step 04r) in the −30 m to
 +20 m window. Encounters with a minimum above 8.047 km/h (5 mph) are compared
 with the driver's own free-flow driving: the largest ordered speed drop
 before the sign (D3) against the median of the same statistic in free-flow
 windows with the same number of samples, the same split point and a similar
 duration. Above the median → *moderate deceleration*, otherwise *no stop*.
-`class_final` uses the rebuilt speed; `class_final_gpsref` builds the free-flow
+`class_final` uses the step 04r speed; `class_final_gpsref` builds the free-flow
 reference on GPS speed (sensitivity). Full rules: `docs/METHODS.md`.
 
 ---
@@ -103,7 +101,7 @@ and stop-sign nodes). Place them under `$STOP_SIGN_BASE_DIR/osm/` or set
 | --- | --- |
 | `participant_id`, `encounter_id` | identifiers (your own codes) |
 | `zero_run_s` | stationary time in the window (s) |
-| `v_min_comb` | minimum combined speed min(GPS, rebuilt) in the window (km/h) |
+| `v_min_comb` | minimum combined speed min(GPS, step 04r) in the window (km/h) |
 | `class_final` | full_stop / brief_stop / rolling_stop / moderate_deceleration / no_stop / unresolved / unclassified |
 | `class_final_gpsref` | same, free-flow reference built on GPS speed (sensitivity) |
 | `class_17r` | step 17r class (50-m max−min rule), for comparison |
