@@ -55,15 +55,34 @@ OUTPUT_DIR = Path(
 # All intermediate outputs live under this common parent:
 _PIPE = BASE_DIR / "mapmatching_from_gps_parquet_local"
 
+# Step 01 — per-participant source parquets (<PID>_gps.parquet, <PID>_imu.parquet)
+SOURCE_DIR = Path(os.environ.get("STOP_SIGN_SOURCE_DIR", BASE_DIR / "participant_data_new"))
+
 # Step 02 — merge + downsample raw parquets to 12.5 Hz CSVs
+# GPS_DIR is also the output of step 01 (*_gps_pipeline.parquet, *_imu_pipeline.parquet)
 GPS_DIR    = Path(os.environ.get("STOP_SIGN_GPS_DIR",    BASE_DIR / "pipeline_inputs"))
 MERGED_DIR = Path(os.environ.get("STOP_SIGN_MERGED_DIR", _PIPE / "merged_csv_downsampled_12p5hz_streaming"))
 
 # Step 03 — IMU rotation output (run BEFORE step 02 if using rotated accel)
 IMU_ROT_DIR = Path(os.environ.get("STOP_SIGN_IMU_ROT_DIR", BASE_DIR / "pipeline_imu_rotated"))
 
-# Step 04 — Kalman filter speed
+# Step 04 — simpler per-segment Kalman filter speed (optional alternative)
 KF_SPEED_DIR = Path(os.environ.get("STOP_SIGN_KF_DIR",  MERGED_DIR / "with_kf_speed"))
+
+# Step 04r — speed from GPS + IMU (de-overlapped segments, each GPS fix used once,
+# IMU forward acceleration fitted per trip, Kalman filter + RTS smoother).
+# Written under the same file name and column name (speed_kf_kmh) as step 04,
+# so steps 15 and 17r can read either source.
+REBUILT_SPEED_DIR = Path(os.environ.get("STOP_SIGN_REBUILT_SPEED_DIR",
+                                        MERGED_DIR / "with_rebuilt_speed"))
+
+# Which speed the classification steps (15, 17r, 19) read:
+#   "rebuilt" (default, step 04r) -> REBUILT_SPEED_DIR
+#   "kf"      (step 04)           -> KF_SPEED_DIR
+SPEED_SOURCE = os.environ.get("STOP_SIGN_SPEED_SOURCE", "rebuilt").strip().lower()
+if SPEED_SOURCE not in ("rebuilt", "kf"):
+    raise ValueError("STOP_SIGN_SPEED_SOURCE must be 'rebuilt' or 'kf'")
+SPEED_DIR = REBUILT_SPEED_DIR if SPEED_SOURCE == "rebuilt" else KF_SPEED_DIR
 
 # Step 05 — map matching output
 MAPMATCH_DIR = Path(os.environ.get("STOP_SIGN_MM_DIR",  _PIPE / "merged_12p5hz_with_mapmatch"))
@@ -71,7 +90,7 @@ MAPMATCH_DIR = Path(os.environ.get("STOP_SIGN_MM_DIR",  _PIPE / "merged_12p5hz_w
 # Step 06 — stop sign association
 STOPS_DIR = Path(os.environ.get("STOP_SIGN_STOPS_DIR",  _PIPE / "merged_12p5hz_with_mapmatch_stops_v5"))
 
-# Steps 07–14 — sequential filter chain
+# Steps 07–15b — sequential filter chain
 WINDOWS_RAW_DIR    = _PIPE / "stop_windows_v5c"
 WINDOWS_FILT_DIR   = _PIPE / "stop_windows_v5c_filtered"
 WINDOWS_BEAR_DIR   = _PIPE / "stop_windows_v5c_bearing_filtered"
@@ -80,10 +99,38 @@ WINDOWS_QUAL_DIR   = _PIPE / "stop_windows_v5c_final"
 WINDOWS_FINAL2_DIR = _PIPE / "stop_windows_v5c_final2"
 WINDOWS_FINAL3_DIR = _PIPE / "stop_windows_v5c_final3"
 WINDOWS_FINAL4_DIR = _PIPE / "stop_windows_v5c_final4"
-WINDOWS_FINAL5_DIR = _PIPE / "stop_windows_v5c_final5"
+WINDOWS_FINAL4_KF_DIR = _PIPE / "stop_windows_v5c_final4_kf"   # step 15 output
+WINDOWS_FINAL5_DIR = _PIPE / "stop_windows_v5c_final5"         # step 15b output
 
 # Step 16 — free-flow speed baseline
 BASELINES_DIR = _PIPE / "stop_baselines_v5"
+
+# Step 17r — 50-m free-flow windows and final (median rule) classification
+FREEFLOW_50M_DIR  = _PIPE / "freeflow_50m_windows"
+REVISED_CLASS_DIR = _PIPE / "stop_classification_revised_median"
+
+# Step 19 — final stop classes (ordered speed drop vs own free-flow median)
+FINAL_CLASS_DIR = Path(os.environ.get("STOP_SIGN_FINAL_CLASS_DIR", _PIPE / "stop_classification_final"))
+
+# OSM stop-sign nodes to exclude (e.g. tagged as stop in OSM but a yield sign
+# on the ground). One integer node ID per line; '#' starts a comment.
+# The shipped file is empty — add your own IDs after checking them.
+EXCLUDED_SIGNS_FILE = Path(os.environ.get(
+    "STOP_SIGN_EXCLUDED_SIGNS", Path(__file__).resolve().parent / "excluded_sign_ids.txt"))
+
+
+def _read_id_list(fp: Path) -> frozenset:
+    if not fp.exists():
+        return frozenset()
+    ids = []
+    for line in fp.read_text(encoding="utf-8").splitlines():
+        line = line.split("#", 1)[0].strip()
+        if line:
+            ids.append(int(float(line)))
+    return frozenset(ids)
+
+
+EXCLUDED_SIGN_IDS = _read_id_list(EXCLUDED_SIGNS_FILE)
 
 # Step 17b — Cohort B classification output
 TORONTO_CLASS_DIR = _PIPE / "stop_classification_toronto_v5c"

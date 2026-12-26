@@ -3,8 +3,8 @@ from __future__ import annotations
 """
 15_merge_kf_speed.py
 Merges Kalman-filtered speed into final4 windows using timestamp join.
-Input: WINDOWS_FINAL4_DIR/ + KF_SPEED_DIR/
-Output: WINDOWS_FINAL5_DIR/
+Input: WINDOWS_FINAL4_DIR/ + SPEED_DIR/ (step 04r speed by default; step 04 if STOP_SIGN_SPEED_SOURCE=kf)
+Output: WINDOWS_FINAL4_KF_DIR/  (then step 15b -> WINDOWS_FINAL5_DIR/)
 """
 # ── PATH CONFIGURATION ────────────────────────────────────────────────────────
 import sys
@@ -12,8 +12,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from config.settings import (
     WINDOWS_FINAL4_DIR,
-    KF_SPEED_DIR,
-    WINDOWS_FINAL5_DIR,
+    SPEED_DIR,
+    WINDOWS_FINAL4_KF_DIR,
 )
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -22,7 +22,7 @@ def _parse_pid_arg():
     p = _ap.ArgumentParser(add_help=False)
     p.add_argument("--pid", "--pids", nargs="*", dest="pids", default=None,
                    metavar="PID",
-                   help="Process only these participant IDs (e.g. --pid C101). "
+                   help="Process only these participant IDs (e.g. --pid C001). "
                         "Default: all participants found on disk.")
     args, _ = p.parse_known_args()
     return set(args.pids) if args.pids else None
@@ -64,10 +64,10 @@ warnings.filterwarnings("ignore")
 WINDOWS_DIR = WINDOWS_FINAL4_DIR
 WINDOWS_GLOB = "*_final4_keep.csv"
 
-KF_DIR = KF_SPEED_DIR
+KF_DIR = SPEED_DIR   # step 04r speed by default; step 04 if STOP_SIGN_SPEED_SOURCE=kf
 KF_GLOB = "*_with_kf_speed.csv"
 
-OUT_DIR = WINDOWS_FINAL5_DIR
+OUT_DIR = WINDOWS_FINAL4_KF_DIR
 SUMMARY_DIR = OUT_DIR / "summaries"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 SUMMARY_DIR.mkdir(parents=True, exist_ok=True)

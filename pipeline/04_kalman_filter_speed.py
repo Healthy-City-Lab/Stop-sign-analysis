@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """
-04_kalman_filter_speed.py
+04_kalman_filter_speed.py  —  optional, simpler speed (default: 04r_rebuild_speed.py)
 ==========================
+Runs per recording segment on the rows as stored; it does not remove segment
+overlaps or repeated GPS fixes (see docs/METHODS.md). Steps 15/17r/19 read
+this output only when STOP_SIGN_SPEED_SOURCE=kf.
+
 Applies a 1-D Kalman filter to GPS speed fused with longitudinal IMU
 acceleration to produce a cleaner speed estimate (speed_kf_kmh).
 
@@ -20,7 +24,7 @@ def _parse_pid_arg():
     p = _ap.ArgumentParser(add_help=False)
     p.add_argument("--pid", "--pids", nargs="*", dest="pids", default=None,
                    metavar="PID",
-                   help="Process only these participant IDs (e.g. --pid C101 C108). "
+                   help="Process only these participant IDs (e.g. --pid C001 C002). "
                         "Default: all participants found on disk.")
     args, _ = p.parse_known_args()
     return set(args.pids) if args.pids else None

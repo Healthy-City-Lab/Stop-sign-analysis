@@ -29,7 +29,7 @@ def _parse_pid_arg():
     p = _ap.ArgumentParser(add_help=False)
     p.add_argument("--pid", "--pids", nargs="*", dest="pids", default=None,
                    metavar="PID",
-                   help="Process only these participant IDs (e.g. --pid C101 C108). "
+                   help="Process only these participant IDs (e.g. --pid C001 C002). "
                         "Default: all participants found on disk.")
     args, _ = p.parse_known_args()
     return set(args.pids) if args.pids else None
@@ -90,9 +90,11 @@ ACCEL_SCALE_MPS2 = 4.0   # rescale accel from wrong ±2g to correct ±8g
 GYRO_SCALE_DPS   = 1.0   # gyro already correct
 
 # Calibration params
-# Widened to 8-120s to handle all driving patterns.
+# Widened to 8-300s: some trips have a long pre-drive idle block (up to
+# ~250s observed) before the vehicle starts moving, which is clean
+# calibration data but was previously excluded by a 120s cap.
 ZERO_SPEED_MIN_S  = 8
-ZERO_SPEED_MAX_S  = 120
+ZERO_SPEED_MAX_S  = 300
 MID_WINDOW_HALF_S = 5
 
 # Streaming batch size — ~200MB per batch safe for 8GB RAM

@@ -17,7 +17,7 @@ Quick start
     python app.py
 
     # Specific participants only:
-    python app.py --pids C101 C108 T103
+    python app.py --pids C001 C002 T003
 
     # Custom output folder:
     python app.py --out /path/to/my/figures
@@ -31,7 +31,7 @@ Quick start
 Usage as a library
 ------------------
     from app import run_analysis
-    enc_df, part_df, paths = run_analysis(pids=["C101", "C108"])
+    enc_df, part_df, paths = run_analysis(pids=["C001", "C002"])
 """
 import argparse
 import sys
@@ -228,7 +228,7 @@ def _build_parser() -> argparse.ArgumentParser:
 Examples
 --------
   python app.py
-  python app.py --pids C101 C108 T103
+  python app.py --pids C001 C002 T003
   python app.py --cohort-a-dir /data/stop_classification_v5c_final5
   python app.py --out /results/figures --show
   python app.py --verbose
@@ -237,7 +237,7 @@ Examples
     p.add_argument(
         "--pids", nargs="*", default=None,
         metavar="PID",
-        help="Participant IDs to include (e.g. C101 C108 T103).  "
+        help="Participant IDs to include (e.g. C001 C002 T003).  "
              "Default: all participants found on disk.",
     )
     p.add_argument(

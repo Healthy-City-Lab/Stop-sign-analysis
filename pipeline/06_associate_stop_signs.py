@@ -25,7 +25,7 @@ def _parse_pid_arg():
     p = _ap.ArgumentParser(add_help=False)
     p.add_argument("--pid", "--pids", nargs="*", dest="pids", default=None,
                    metavar="PID",
-                   help="Process only these participant IDs (e.g. --pid C101 C108). "
+                   help="Process only these participant IDs (e.g. --pid C001 C002). "
                         "Default: all participants found on disk.")
     args, _ = p.parse_known_args()
     return set(args.pids) if args.pids else None
@@ -110,7 +110,7 @@ MERGE_MAX_ROW_GAP = 25          # about 2 sec at 12.5 Hz
 MERGE_MAX_TIME_GAP_S = 2.5
 MERGE_MAX_SPATIAL_GAP_M = 20.0
 
-# Set to e.g. {"C101"} for testing.
+# Set to e.g. {"C001"} for testing.
 PARTICIPANT_WHITELIST = None
 
 # ============================================================

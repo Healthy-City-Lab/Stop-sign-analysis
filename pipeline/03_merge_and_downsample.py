@@ -22,7 +22,7 @@ def _parse_pid_arg():
     p = _ap.ArgumentParser(add_help=False)
     p.add_argument("--pid", "--pids", nargs="*", dest="pids", default=None,
                    metavar="PID",
-                   help="Process only these participant IDs (e.g. --pid C101 C108). "
+                   help="Process only these participant IDs (e.g. --pid C001 C002). "
                         "Default: all participants found on disk.")
     args, _ = p.parse_known_args()
     return set(args.pids) if args.pids else None
@@ -83,14 +83,14 @@ def load_participant_ids(gps_root: Path, imu_root: Path):
     imu_files = [f for f in imu_files if _pid_match(f.name.split('_')[0])]
 
     gps_ids = {
-        re.match(r"(C\d+)_gps_pipeline\.parquet", f.name).group(1)
+        re.match(r"([CT]\d+)_gps_pipeline\.parquet", f.name).group(1)
         for f in gps_files
-        if re.match(r"(C\d+)_gps_pipeline\.parquet", f.name)
+        if re.match(r"([CT]\d+)_gps_pipeline\.parquet", f.name)
     }
     imu_ids = {
-        re.match(r"(C\d+)_imu_pipeline\.parquet", f.name).group(1)
+        re.match(r"([CT]\d+)_imu_pipeline\.parquet", f.name).group(1)
         for f in imu_files
-        if re.match(r"(C\d+)_imu_pipeline\.parquet", f.name)
+        if re.match(r"([CT]\d+)_imu_pipeline\.parquet", f.name)
     }
     return sorted(gps_ids & imu_ids)
 
